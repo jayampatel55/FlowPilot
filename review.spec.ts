@@ -16,7 +16,7 @@ test("review, edit and approve", async ({ page, request }) => {
   await expect(
     page.getByRole("article").getByText("Duplicate charges", { exact: true }),
   ).toBeVisible();
-  if (process.env.CAPTURE) await page.screenshot({ path: "docs/review.png" });
+  if (process.env.CAPTURE) await page.screenshot({ path: "docs/review-queue.png" });
   const search = page.getByLabel("Search tickets");
   await search.fill("password");
   await expect(page.getByRole("heading", { name: /password/ })).toBeVisible();

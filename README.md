@@ -6,7 +6,7 @@ A customer says they were charged twice and wants both payments refunded. What s
 
 I built FlowPilot to work through those questions. It routes fictional tickets, retrieves a local policy, and drafts a reply for a person to review. You can inspect every step, change the wording, and approve the final copy into a SQLite outbox. Everything stays local.
 
-![FlowPilot showing a duplicate charge, the policy behind the draft, and a recovered lookup timeout](docs/review.png)
+![FlowPilot showing a duplicate charge, the policy behind the draft, and a recovered lookup timeout](docs/review-queue.png)
 
 ## Run it locally
 
