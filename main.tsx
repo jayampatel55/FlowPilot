@@ -1,7 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Workflow,
+  SendHorizontal,
+  Search,
+  ChevronDown,
+  Clock3,
+  Reply,
+  Undo2,
   Inbox,
   Send,
   ChartNoAxesCombined,
@@ -64,7 +69,13 @@ function App() {
   const [edits, edit] = useState<Record<number, string>>({});
   const queue = tickets.filter((t) => t.state !== "Sent");
   const sent = tickets.filter((t) => t.state === "Sent");
-  const visible = page === "Queue" ? queue : sent;
+  const [search, setSearch] = useState("");
+  const visible = (page === "Queue" ? queue : sent).filter((t) =>
+    [t.message, t.source?.topic, t.body, "#" + String(t.id).padStart(3, "0")]
+      .join(" ")
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
   const current = visible.find((t) => t.id === selected) ?? visible[0];
   async function perform(action: () => Promise<void>) {
     setBusy(true);
@@ -91,6 +102,7 @@ function App() {
   async function submit() {
     const id = await api("tickets/" + key, "PUT", { message, simulate });
     await refresh();
+    setSearch("");
     select(id);
     setPage("Queue");
   }
@@ -99,7 +111,7 @@ function App() {
     <>
       <header>
         <strong>
-          <Workflow /> FlowPilot
+          <SendHorizontal /> FlowPilot
         </strong>
         <nav>
           {[
@@ -112,6 +124,7 @@ function App() {
               key={label}
               className={page === label ? "active" : ""}
               onClick={() => {
+                setSearch("");
                 setPage(label);
                 if (label === "Evaluation")
                   void perform(async () => setResults(await api("evaluation")));
@@ -130,12 +143,16 @@ function App() {
         {error && <p role="alert">{error}</p>}
         {busy && <progress />}
         {page === "New ticket" ? (
-          <section className="solo">
+          <section className="solo form">
             <h1>New ticket</h1>
             <p>Choose an example or enter a fictional request.</p>
             <div className="flex flex-wrap gap-2">
               {examples.map((sample, i) => (
-                <button key={i} onClick={() => setMessage(sample)}>
+                <button
+                  aria-pressed={message === sample}
+                  key={i}
+                  onClick={() => setMessage(sample)}
+                >
                   {["Billing", "Access", "Plans", "Other"][i]}
                 </button>
               ))}
@@ -163,7 +180,7 @@ function App() {
             </button>
           </section>
         ) : page === "Evaluation" ? (
-          <section>
+          <section className="results">
             <h1>Routing evaluation</h1>
             <p>
               {results.filter((r) => r.passed).length} of {results.length}{" "}
@@ -180,129 +197,205 @@ function App() {
           </section>
         ) : (
           <>
-            <div className="title">
-              <h1>{page === "Queue" ? "Review queue" : "Mock outbox"}</h1>
-              <button disabled={busy} onClick={() => perform(refresh)}>
-                <RotateCcw /> Refresh
-              </button>
-            </div>
-            {!current ? (
-              <section className="solo">
-                <h2>
-                  {page === "Queue"
-                    ? "Your queue is clear"
-                    : "No approved replies yet"}
-                </h2>
-                <p>Run a fictional ticket to see the agent in action.</p>
-                <button className="primary" onClick={openTicket}>
-                  Try a sample ticket
-                </button>
-              </section>
-            ) : (
-              <div className="desk">
-                <aside>
+            <div className="desk">
+              <aside>
+                <div className="listhead">
+                  <h1>{page === "Queue" ? "Review queue" : "Mock outbox"}</h1>
+                  <button
+                    title="Refresh"
+                    aria-label="Refresh"
+                    disabled={busy}
+                    onClick={() => perform(refresh)}
+                  >
+                    <RotateCcw />
+                  </button>
+                </div>
+                <label className="search">
+                  <Search />
+                  <input
+                    type="search"
+                    placeholder="Search tickets"
+                    aria-label="Search tickets"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                  />
+                </label>
+                <div className="tickets">
                   {visible.map((t) => (
                     <button
                       key={t.id}
-                      className={
-                        "ticket " + (t.id === current.id ? "chosen" : "")
-                      }
+                      className="ticket"
+                      aria-current={t.id === current?.id}
                       onClick={() => select(t.id)}
                     >
-                      <div className="flex justify-between items-center">
-                        <b>
-                          #{String(t.id).padStart(3, "0")} ·{" "}
+                      <div className="meta">
+                        <b data-topic={t.source?.topic}>
                           {t.source?.topic ?? "Pending"}
                         </b>
-                        <small>{t.state}</small>
+                        <code>#{String(t.id).padStart(3, "0")}</code>
                       </div>
                       <span className="line-clamp-2">{t.message}</span>
+                      {t.state === "Failed" && <small>Run failed</small>}
                     </button>
                   ))}
-                </aside>
-                <section>
-                  <div className="eyebrow">
-                    Customer request · #{current.id}
-                  </div>
-                  <h2>{current.message}</h2>
-                  {current.source ? (
-                    <>
-                      <article>
-                        <b>
-                          <BookOpen /> {current.source.title}
-                        </b>
-                        <p>{current.source.text}</p>
-                      </article>
-                      {page === "Queue" ? (
-                        <>
-                          <h3>Suggested reply</h3>
-                          <textarea
-                            aria-label="Suggested reply"
-                            value={reply}
-                            maxLength={2500}
-                            onChange={(e) =>
-                              edit({ ...edits, [current.id]: e.target.value })
-                            }
-                          />
-                          <button
-                            className="primary ml-auto"
-                            disabled={busy || !reply.trim()}
-                            onClick={() =>
-                              perform(async () => {
-                                await api("approve/" + current.id, "POST", {
-                                  body: reply,
-                                  version: current.version,
-                                });
-                                await refresh();
-                              })
-                            }
-                          >
-                            <Check /> Approve to outbox
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <h3>Approved reply</h3>
-                          <p className="whitespace-pre-wrap">{current.body}</p>
-                          <small>{current.sent_at} UTC</small>
-                          <details>
-                            <summary>Original draft</summary>
-                            {current.draft}
-                          </details>
-                        </>
-                      )}
-                    </>
+                </div>
+              </aside>
+              {!current ? (
+                <section className="empty">
+                  <Inbox />
+                  <h2>
+                    {search
+                      ? "No matching tickets"
+                      : page === "Queue"
+                        ? "Your queue is clear"
+                        : "No approved replies yet"}
+                  </h2>
+                  {search ? (
+                    <button onClick={() => setSearch("")}>Clear search</button>
                   ) : (
                     <button
                       className="primary"
                       disabled={busy}
-                      onClick={() =>
-                        perform(async () => {
-                          await api("retry/" + current.id, "POST");
-                          await refresh();
-                        })
-                      }
+                      onClick={openTicket}
                     >
-                      Retry run
+                      Try a sample ticket
                     </button>
                   )}
                 </section>
-                <section key={current.id}>
-                  <h3>
-                    <Activity /> Run timeline
-                  </h3>
-                  {current.events.map(([label, data], i) => (
-                    <details key={i} open={label === "Run failed"}>
-                      <summary>{label}</summary>
-                      <pre>{JSON.stringify(data, null, 2)}</pre>
-                    </details>
-                  ))}
-                  {current.state === "Review" && (
-                    <div className="waiting">Awaiting approval</div>
-                  )}
-                </section>
-              </div>
-            )}
+              ) : (
+                <>
+                  <section className="reading">
+                    <div className="meta">
+                      <span>Customer request</span>
+                      <code>#{String(current.id).padStart(3, "0")}</code>
+                    </div>
+                    <h2>{current.message}</h2>
+                    {current.source ? (
+                      <>
+                        <article>
+                          <b>
+                            <BookOpen />
+                            {current.source.title}
+                          </b>
+                          <p>{current.source.text}</p>
+                        </article>
+                        {page === "Queue" ? (
+                          <div className="editor">
+                            <h3>
+                              <Reply />
+                              Suggested reply
+                            </h3>
+                            <textarea
+                              aria-label="Suggested reply"
+                              value={reply}
+                              maxLength={2500}
+                              onChange={(e) =>
+                                edit({ ...edits, [current.id]: e.target.value })
+                              }
+                            />
+                            <footer>
+                              {reply !== current.draft && (
+                                <button
+                                  title="Restore original draft"
+                                  onClick={() =>
+                                    edit({
+                                      ...edits,
+                                      [current.id]: current.draft,
+                                    })
+                                  }
+                                >
+                                  <Undo2 /> Reset
+                                </button>
+                              )}
+                              <button
+                                className="primary ml-auto"
+                                disabled={busy || !reply.trim()}
+                                onClick={() =>
+                                  perform(async () => {
+                                    await api("approve/" + current.id, "POST", {
+                                      body: reply,
+                                      version: current.version,
+                                    });
+                                    await refresh();
+                                  })
+                                }
+                              >
+                                <Check /> Approve to outbox
+                              </button>
+                            </footer>
+                          </div>
+                        ) : (
+                          <>
+                            <h3>
+                              <Check />
+                              Approved reply
+                            </h3>
+                            <p className="whitespace-pre-wrap">
+                              {current.body}
+                            </p>
+                            <small>{current.sent_at} UTC</small>
+                            <details>
+                              <summary>Original draft</summary>
+                              {current.draft}
+                            </details>
+                          </>
+                        )}
+                      </>
+                    ) : (
+                      <button
+                        className="primary"
+                        disabled={busy}
+                        onClick={() =>
+                          perform(async () => {
+                            await api("retry/" + current.id, "POST");
+                            await refresh();
+                          })
+                        }
+                      >
+                        Retry run
+                      </button>
+                    )}
+                  </section>
+                  <section className="timeline" key={current.id}>
+                    <h3>
+                      <Activity />
+                      Run timeline
+                    </h3>
+                    {current.events.map(([label, data], i) => {
+                      const failed =
+                        label === "Run failed" || label === "Lookup timed out";
+                      return (
+                        <details
+                          key={i}
+                          className={failed ? "warning" : ""}
+                          open={label === "Run failed"}
+                        >
+                          <summary>
+                            {failed ? <RotateCcw /> : <Check />}
+                            {label}
+                            <ChevronDown />
+                          </summary>
+                          <dl>
+                            {Object.entries(data).map(([key, value]) => (
+                              <div key={key}>
+                                <dt>{key}</dt>
+                                <dd>{String(value)}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
+                      );
+                    })}
+                    {current.state === "Review" && (
+                      <div className="waiting">
+                        <Clock3 />
+                        Awaiting approval
+                      </div>
+                    )}
+                  </section>
+                </>
+              )}
+            </div>
           </>
         )}
       </main>

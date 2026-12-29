@@ -14,9 +14,18 @@ test("review, edit and approve", async ({ page, request }) => {
   await expect(page.getByText("Lookup timed out")).toBeVisible();
   await page.reload();
   await expect(
-    page.getByText("Duplicate charges", { exact: true }),
+    page.getByRole("article").getByText("Duplicate charges", { exact: true }),
   ).toBeVisible();
   if (process.env.CAPTURE) await page.screenshot({ path: "docs/review.png" });
+  const search = page.getByLabel("Search tickets");
+  await search.fill("password");
+  await expect(page.getByRole("heading", { name: /password/ })).toBeVisible();
+  await search.clear();
+  await page.getByLabel("Suggested reply").fill("Temporary edit");
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByLabel("Suggested reply")).toHaveValue(
+    /check those charges/,
+  );
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
