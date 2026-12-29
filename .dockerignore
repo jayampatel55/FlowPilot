@@ -1,0 +1,8 @@
+*
+!*.py
+!*.json
+!*.txt
+!*.html
+!*.tsx
+!*.css
+!*.mjs

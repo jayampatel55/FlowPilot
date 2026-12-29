@@ -1,0 +1,23 @@
+{
+  "name": "flowpilot",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55",
+    "@tailwindcss/vite": "^4.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.1",
+    "typescript": "^5.8",
+    "vite": "^7.1"
+  }
+}

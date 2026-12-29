@@ -1,0 +1,43 @@
+[
+  {
+    "topic": "Billing",
+    "title": "Duplicate charges",
+    "keywords": [
+      "twice",
+      "duplicate",
+      "charged",
+      "payment",
+      "refund",
+      "billing"
+    ],
+    "text": "Ask for both transaction dates and amounts. Never request a full card number or promise a refund before review.",
+    "reply": "I can help check those charges. Could you share the dates and amounts of both transactions? Please leave out your card number. Once we have those details, we can check for a duplicate."
+  },
+  {
+    "topic": "Access",
+    "title": "Account recovery",
+    "keywords": ["password", "login", "locked", "sign in", "log in", "reset"],
+    "text": "Use Forgot password on the sign-in page. Reset links expire after 30 minutes. Never ask for passwords or codes.",
+    "reply": "Select Forgot password on the sign-in page and open the newest link in your email within 30 minutes. If it still fails, tell me what error you see. Please keep your password and codes private."
+  },
+  {
+    "topic": "Plans",
+    "title": "Cancel a subscription",
+    "keywords": [
+      "cancel",
+      "renew",
+      "subscription",
+      "downgrade",
+      "stop my membership"
+    ],
+    "text": "Turn off renewal under Settings → Plan. Access continues through the current billing period.",
+    "reply": "Open Settings → Plan and turn off renewal. You’ll keep access through the end of your current billing period."
+  },
+  {
+    "topic": "General",
+    "title": "Clarify a request",
+    "keywords": [],
+    "text": "Ask for the steps and expected outcome before suggesting a fix.",
+    "reply": "Could you walk me through what you tried and what you expected to happen? That will help me narrow down the next step."
+  }
+]
