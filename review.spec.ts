@@ -16,11 +16,19 @@ test("review, edit and approve", async ({ page, request }) => {
   await expect(
     page.getByRole("article").getByText("Duplicate charges", { exact: true }),
   ).toBeVisible();
-  if (process.env.CAPTURE) await page.screenshot({ path: "docs/review-queue.png" });
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "docs/review-queue.png" });
   const search = page.getByLabel("Search tickets");
   await search.fill("password");
   await expect(page.getByRole("heading", { name: /password/ })).toBeVisible();
+  await page.getByRole("button", { name: /password reset link/ }).click();
   await search.clear();
+  await page.getByLabel("Suggested reply").fill("Saved access draft");
+  await page.reload();
+  await expect(page.getByLabel("Suggested reply")).toHaveValue(
+    "Saved access draft",
+  );
+  await page.getByRole("button", { name: /charged twice/ }).click();
   await page.getByLabel("Suggested reply").fill("Temporary edit");
   await page.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(page.getByLabel("Suggested reply")).toHaveValue(

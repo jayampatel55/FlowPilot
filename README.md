@@ -102,4 +102,4 @@ The first routing run missed “Please stop my membership.” Adding that phrase
 
 ## Scope
 
-This is a single-user sandbox for fictional data. Anyone with access to the API can approve a reply. Keep it on localhost. A shared deployment would need authentication and reviewer permissions. Generated replies can still contain mistakes, so the reviewer sees the source alongside the draft. Unsaved edits live in the browser until approval.
+This is a single-user sandbox for fictional data. Anyone with access to the API can approve a reply. Keep it on localhost. A shared deployment would need authentication and reviewer permissions. Generated replies can still contain mistakes, so the reviewer sees the source alongside the draft. Reply edits survive reloads in the same tab. Reset restores the original draft. Approval clears the saved edit, and closing the tab ends the editing session.

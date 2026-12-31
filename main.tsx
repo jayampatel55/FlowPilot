@@ -21,6 +21,7 @@ import "./style.css";
 
 type Ticket = {
   id: number;
+  request: string;
   message: string;
   state: string;
   version: number;
@@ -56,17 +57,32 @@ async function api(path: string, method = "GET", data?: unknown) {
     );
   return response.json();
 }
+function draftKey(ticket: Ticket) {
+  return "flowpilot:reply:" + ticket.request + ":" + ticket.version;
+}
+
 function App() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [page, setPage] = useState("Queue");
-  const [selected, select] = useState(0);
+  const [selected, select] = useState(() =>
+    Number(sessionStorage.getItem("flowpilot:selected")),
+  );
+  useEffect(() => {
+    sessionStorage.setItem("flowpilot:selected", String(selected));
+  }, [selected]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [results, setResults] = useState<Result[]>([]);
   const [message, setMessage] = useState(examples[0]);
   const [simulate, setSimulate] = useState(true);
   const [key, setKey] = useState(crypto.randomUUID());
-  const [edits, edit] = useState<Record<number, string>>({});
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  function changeReply(ticket: Ticket, value: string) {
+    const key = draftKey(ticket);
+    if (value === ticket.draft) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+    setEdits({ ...edits, [key]: value });
+  }
   const queue = tickets.filter((t) => t.state !== "Sent");
   const sent = tickets.filter((t) => t.state === "Sent");
   const [search, setSearch] = useState("");
@@ -106,7 +122,11 @@ function App() {
     select(id);
     setPage("Queue");
   }
-  const reply = current && (edits[current.id] ?? current.draft);
+  const reply =
+    current &&
+    (edits[draftKey(current)] ??
+      sessionStorage.getItem(draftKey(current)) ??
+      current.draft);
   return (
     <>
       <header>
@@ -288,20 +308,19 @@ function App() {
                             <textarea
                               aria-label="Suggested reply"
                               value={reply}
+                              disabled={busy}
                               maxLength={2500}
                               onChange={(e) =>
-                                edit({ ...edits, [current.id]: e.target.value })
+                                changeReply(current, e.target.value)
                               }
                             />
                             <footer>
                               {reply !== current.draft && (
                                 <button
+                                  disabled={busy}
                                   title="Restore original draft"
                                   onClick={() =>
-                                    edit({
-                                      ...edits,
-                                      [current.id]: current.draft,
-                                    })
+                                    changeReply(current, current.draft)
                                   }
                                 >
                                   <Undo2 /> Reset
@@ -316,6 +335,9 @@ function App() {
                                       body: reply,
                                       version: current.version,
                                     });
+                                    sessionStorage.removeItem(
+                                      draftKey(current),
+                                    );
                                     await refresh();
                                   })
                                 }
